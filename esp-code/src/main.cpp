@@ -41,7 +41,7 @@ String getData(String event) {
 
 		JsonDocument json;
 		JsonDocument entry;
-		JsonArray logArray = json["actions"].to<JsonArray>();
+		JsonArray logArray = json["logs"].to<JsonArray>();
 
 		for (int i = 0; i < parser.getRowsCount(); i++) {
 			entry["date"]	 = date[i];
@@ -79,8 +79,7 @@ int processWebRequest(String event, JsonVariant& data) {
 	} else if (event == "control") {
 		if (!data["activate"].is<bool>()) { return 400; }
 
-		flaps.activate(data["activate"]);
-		eventsObject.queueUp("status");
+		flaps.activate("Manual--from web", data["activate"]);
 		return 201;
 	} else {
 		return 404;
@@ -112,10 +111,15 @@ void setup() {
 	fireAPI.setCoords(SettingsNVS.getFloat("lat"), SettingsNVS.getFloat("lon"));
 	fireAPI.setTriggerDistance(SettingsNVS.getFloat("trigDist"));
 
-	// flaps.init(12, 13);
+	flaps.init(12, 13, 14, 4, 15);
 }
 
 void loop() {
 	eventsObject.tick();
-	fireAPI.tick();
+	if (fireAPI.tick()) {
+		if (fireAPI.fireToClose()) {
+			flaps.activate("Automatic--fire too close", true);
+		}
+	}
+	if (flaps.tick()) { eventsObject.queueUp("status"); }
 }

@@ -46,15 +46,17 @@ class FireAPI {
 
 		void setTriggerDistance(double distance) {
 			settings.triggerDistance   = distance;
-			settings.detectionDistance = distance * 5;
+			settings.detectionDistance = distance * 20;
 		}
 
-		void tick(bool force = false) {
+		bool tick(bool force = false) {
 			if (millis() - lastFetch > FETCH_DATA_INTERVAL || force) {
 				fetchData();
 				eventsObject.queueUp("data");
 				lastFetch = millis();
+				return true;
 			}
+			return false;
 		}
 
 		void fetchData() {
@@ -64,11 +66,8 @@ class FireAPI {
 			}
 			CSV_Parser cp(/*format*/ "ff---ss-------");
 
-			String area
-				= String(settings.lon - settings.detectionDistance) + ","
-				  + String(settings.lat - settings.detectionDistance) + ","
-				  + String(settings.lon + settings.detectionDistance) + ","
-				  + String(settings.lat + settings.detectionDistance);
+			String area = latlongarea(settings.lat, settings.lon,
+									  settings.detectionDistance);
 
 			String path = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
 						  + settings.API_KEY + "/VIIRS_NOAA20_NRT/" + area
@@ -116,7 +115,47 @@ class FireAPI {
 
 		JsonDocument getData() { return data; }
 
+		bool fireToClose() {
+			Serial.println(closestFire());
+			return settings.triggerDistance > closestFire();
+		}
+
 	private:
+		String latlongarea(double lat, double lon, double distMiles) {
+			// Constant: 1 degree of latitude is approximately 69.172 miles
+			const double milesPerDegreeLat = 69.172;
+
+			// Convert current latitude to radians for the cosine calculation
+			double latRad = lat * (PI / 180.0);
+
+			// Latitude change is constant: distance divided by miles per degree
+			double deltaLat = distMiles / milesPerDegreeLat;
+
+			// Longitude change varies based on latitude:
+			// We divide by the cosine of the latitude to "stretch" the
+			// longitude correctly.
+			double deltaLon = distMiles / (milesPerDegreeLat * cos(latRad));
+
+			double minLat = lat - deltaLat;
+			double maxLat = lat + deltaLat;
+			double minLon = lon - deltaLon;
+			double maxLon = lon + deltaLon;
+
+			return String(minLon) + "," + String(minLat) + "," + String(maxLon)
+				   + "," + String(maxLat);
+		}
+
+		double closestFire() {
+			double smallestDist = INT_MAX;
+			for (auto fire : data["fires"].to<JsonArray>()) {
+				smallestDist = min(distanceMiles(settings.lat, settings.lon,
+												 fire["lat"], fire["lon"]),
+								   smallestDist);
+			}
+
+			return smallestDist;
+		}
+
 		double distanceMiles(double lat1,
 							 double lon1,
 							 double lat2,

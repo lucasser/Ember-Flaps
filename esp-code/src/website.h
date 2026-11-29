@@ -82,14 +82,6 @@ static void onRequest(AsyncWebServerRequest* request) {
 	request->send(404);
 }
 
-static void onBody(AsyncWebServerRequest* request,
-				   uint8_t* data,
-				   size_t len,
-				   size_t index,
-				   size_t total) {
-	// Handle body
-}
-
 inline void WifiInit(String (*eventsCallback)(String),
 					 int (*postRequestCallback)(String, JsonVariant&)) {
 	WiFi.mode(WIFI_STA);
@@ -134,7 +126,6 @@ inline void WifiInit(String (*eventsCallback)(String),
 	// Any request that can not find a Handler that canHandle it
 	// ends in the callbacks below.
 	server.onNotFound(onRequest);
-	server.onRequestBody(onBody);
 
 	server.begin();
 
