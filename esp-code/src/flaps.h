@@ -3,12 +3,18 @@
 #include "FS.h"
 #include "LittleFS.h"
 #include "Time.h"
+#include "esp32-hal-gpio.h"
+#include "esp32-hal-log.h"
+#include "esp32-hal.h"
 #include "website.h"
 
 class flaps {
 	private:
 		int Sopen;
 		int Sclosed;
+
+		int relay1;
+		int relay2;
 
 		DRV8825 motor;
 
@@ -17,16 +23,31 @@ class flaps {
 
 		bool prevStatus = false;  // false is open
 
+		unsigned long lastRunTime;
+
 	public:
-		void init(int dir, int step, int enable, int Sopen, int Sclosed) {
+		void init(int dir,
+				  int step,
+				  int enable,
+				  int Sopen,
+				  int Sclosed,
+				  int relay1,
+				  int relay2) {
 			this->Sopen	  = Sopen;
 			this->Sclosed = Sclosed;
+
+			this->relay1 = relay1;
+			this->relay2 = relay2;
+
+			pinMode(relay1, OUTPUT);
+			pinMode(relay2, OUTPUT);
+
 			pinMode(Sopen, INPUT);
 			pinMode(Sclosed, INPUT);
 			motor.begin(dir, step, enable);
 		}
 
-		bool active() { return !digitalRead(Sclosed); }
+		bool active() { return prevStatus; }
 
 		bool tick() {
 			bool toreturn = false;
@@ -39,24 +60,25 @@ class flaps {
 			}
 
 			if (!enabled) {
-				if (motor.isEnabled()) motor.disable();
+				if (motor.isEnabled()) disable();
 				return toreturn;
 			} else if (enabled && !motor.isEnabled()) {
-				motor.enable();
+				enable();
 			}
+
+			if (millis() - lastRunTime < 5) { return toreturn; }
+			lastRunTime = millis();
 
 			if (direction) {
 				if (closed) {
 					enabled = false;
 				} else {
-					motor.setDirection(DRV8825_CLOCK_WISE);
 					motor.step();
 				}
 			} else if (!direction) {
 				if (open) {
 					enabled = false;
 				} else {
-					motor.setDirection(DRV8825_COUNTERCLOCK_WISE);
 					motor.step();
 				}
 			}
@@ -72,7 +94,21 @@ class flaps {
 						 + ((close) ? "true" : "false") + "," + trigger);
 			logs.close();
 			direction = close;
-			enabled	  = true;
+			motor.setDirection(close);
+			enabled = true;
 			eventsObject.queueUp("logs");
+		}
+
+	private:
+		void enable() {
+			motor.enable();
+			digitalWrite(relay1, HIGH);
+			digitalWrite(relay2, HIGH);
+		}
+
+		void disable() {
+			motor.disable();
+			digitalWrite(relay1, LOW);
+			digitalWrite(relay2, LOW);
 		}
 };

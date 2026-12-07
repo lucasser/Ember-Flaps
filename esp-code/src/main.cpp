@@ -111,7 +111,7 @@ void setup() {
 	fireAPI.setCoords(SettingsNVS.getFloat("lat"), SettingsNVS.getFloat("lon"));
 	fireAPI.setTriggerDistance(SettingsNVS.getFloat("trigDist"));
 
-	flaps.init(12, 13, 14, 4, 15);
+	flaps.init(12, 13, 14, 4, 15, 27, 26);
 }
 
 void loop() {

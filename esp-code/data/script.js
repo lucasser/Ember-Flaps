@@ -13,6 +13,13 @@ let pendingLocation = null;
 let propertyMap = null;
 let propertyMarker = null;
 
+var fireIcon = L.icon({
+	iconUrl: 'fire-2-16.png',
+	iconSize: [16, 16],
+	iconAnchor: [8, 8],
+	popupAnchor: [-10, -10],
+});
+
 function coordinate(value, low, high) {
 	if (value === null || value === undefined || value === '') return null;
 	const result = Number(value);
@@ -71,6 +78,7 @@ function renderDistance() {
 		const lon = coordinate(fire.lon, -180, 180);
 		return lat === null || lon === null ? [] : [{ lat, lon }];
 	}) : [];
+	validFires.forEach(fire => { L.marker([fire.lat, fire.lon], { icon: fireIcon, keyboard: false }).addTo(propertyMap); });
 	if (home && validFires.length) {
 		const nearest = Math.min(...validFires.map((fire) =>
 			haversineMiles(home.lat, home.lon, fire.lat, fire.lon)));

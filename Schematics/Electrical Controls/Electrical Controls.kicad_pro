@@ -306,7 +306,11 @@
       "version": 5
     },
     "net_colors": {},
-    "netclass_assignments": {},
+    "netclass_assignments": {
+      "GND": [
+        "GND"
+      ]
+    },
     "netclass_patterns": [
       {
         "netclass": "PWR",
@@ -463,7 +467,7 @@
         "uuid": "5643952a-0a09-481b-94a7-701c641d7406"
       }
     ],
-    "used_designators": "#PWR1-2,A1-2,C1-3,M1,U1-3",
+    "used_designators": "#PWR1-2,A1-2,C1-3,K1-2,M1,U1-4",
     "variants": []
   },
   "sheets": [

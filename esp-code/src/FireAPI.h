@@ -1,6 +1,10 @@
 #ifndef FireAPI_H
 #define FireAPI_H
 
+#include <cmath>
+#include "ArduinoJson/Json/PrettyJsonSerializer.hpp"
+#include "ArduinoJson/Object/JsonObject.hpp"
+#include "ArduinoJson/Variant/JsonVariant.hpp"
 #define CSV_PARSER_DONT_IMPORT_SD
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -34,6 +38,7 @@ class FireAPI {
 		JsonDocument data;
 
 		unsigned long lastFetch;
+		bool forceFetch = false;
 
 	public:
 		FireAPI(Settings settings): settings(settings) {}
@@ -41,7 +46,7 @@ class FireAPI {
 		void setCoords(double lat, double lon) {
 			settings.lat = lat;
 			settings.lon = lon;
-			tick(true);
+			forceFetch	 = true;
 		}
 
 		void setTriggerDistance(double distance) {
@@ -49,8 +54,9 @@ class FireAPI {
 			settings.detectionDistance = distance * 20;
 		}
 
-		bool tick(bool force = false) {
-			if (millis() - lastFetch > FETCH_DATA_INTERVAL || force) {
+		bool tick() {
+			if (millis() - lastFetch > FETCH_DATA_INTERVAL || forceFetch) {
+				if (forceFetch) { forceFetch = false; }
 				fetchData();
 				eventsObject.queueUp("data");
 				lastFetch = millis();
@@ -147,7 +153,7 @@ class FireAPI {
 
 		double closestFire() {
 			double smallestDist = INT_MAX;
-			for (auto fire : data["fires"].to<JsonArray>()) {
+			for (JsonVariant fire : data["fires"].as<JsonArray>()) {
 				smallestDist = min(distanceMiles(settings.lat, settings.lon,
 												 fire["lat"], fire["lon"]),
 								   smallestDist);
